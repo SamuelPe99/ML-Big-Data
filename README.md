@@ -1,18 +1,8 @@
 # Machine Learning y Razonamiento Aproximado
 
-Material del curso, organizado por semanas. Maestría en Big Data y Ciencia de Datos con mención en Inteligencia Artificial · Período académico 2 · Modalidad en línea.
+Período académico 2 · Modalidad en línea.
 
-## El curso en números
-
-| | Total | Por semana |
-| --- | --- | --- |
-| Duración | 4 semanas | |
-| Sesiones sincrónicas con el docente | 8 sesiones de 2 horas (16 h) | 2 sesiones (4 h) |
-| Práctica en el aula virtual | 32 h | unas 8 h |
-| Trabajo autónomo | 96 h | unas 24 h |
-| **Total** | **144 h** | **unas 36 h** |
-
-## Las cuatro semanas
+## Contenidos
 
 | Semana | Tema | Sesiones | Evaluación |
 | --- | --- | --- | --- |
