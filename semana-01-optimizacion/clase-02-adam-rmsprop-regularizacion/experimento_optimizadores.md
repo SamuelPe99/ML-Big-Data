@@ -1,7 +1,4 @@
 # Experimento: comparación de optimizadores
-
-Material complementario. Cuaderno original de **velascoluis**, con código de los ejemplos de TensorFlow y Keras.
-
 Se entrena una red neuronal con ocho optimizadores en cuatro problemas:
 
 1. Predecir precios de casas (Boston).
