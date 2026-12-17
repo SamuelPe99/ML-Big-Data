@@ -1,4 +1,7 @@
 # Experimento: comparación de optimizadores
+
+Material complementario. Cuaderno original de **velascoluis**, con código de los ejemplos de TensorFlow y Keras.
+
 Se entrena una red neuronal con ocho optimizadores en cuatro problemas:
 
 1. Predecir precios de casas (Boston).
@@ -11,7 +14,7 @@ Se entrena una red neuronal con ocho optimizadores en cuatro problemas:
 **Antes de ejecutar:**
 
 - Tarda mucho: cada experimento entrena ocho modelos.
-- Se escribió para TensorFlow 2.2. En versiones actuales puede fallar, sobre todo desde el experimento 2.
+- Se escribió para TensorFlow 2.2. El código se ajustó para que funcione en la versión actual de Colab.
 - Los resultados guardados en el cuaderno se obtuvieron con un número de vueltas distinto al del código.
 
 **Para ejecutar:** copia cada bloque en orden en una misma sesión o [abre el cuaderno en Colab](https://colab.research.google.com/github/SamuelPe99/ML-Big-Data/blob/main/semana-01-optimizacion/clase-02-adam-rmsprop-regularizacion/02_experimento_optimizadores.ipynb).
@@ -68,7 +71,9 @@ Se entrena una red con cada optimizador. La pérdida es el error cuadrático med
 ```python
 results = {}
 history = {}
-for optimizer in optimizers_list:
+for base_optimizer in optimizers_list:
+    # Copia nueva: un optimizador ya usado no sirve para otro modelo
+    optimizer = base_optimizer.__class__.from_config(base_optimizer.get_config())
     model = keras.Sequential([
     keras.layers.Dense(64, activation=tf.nn.relu, 
                        input_shape=(train_data.shape[1],)),
@@ -78,8 +83,8 @@ for optimizer in optimizers_list:
     optimizer_key = str(type(optimizer).__name__)
     history[optimizer_key] = model.fit(train_data, train_labels, epochs=EPOCHS,validation_split=0.2)
     results[optimizer_key] = {}
-    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][EPOCHS - 1]
-    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][EPOCHS - 1]
+    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][-1]
+    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][-1]
 ```
 
 ### 1.3 · Resultados
@@ -138,9 +143,12 @@ y_test = tf.keras.utils.to_categorical(y_test, 10)
 ```python
 results = {}
 history = {}
-for optimizer in optimizers_list:
+for base_optimizer in optimizers_list:
+    # Copia nueva: un optimizador ya usado no sirve para otro modelo
+    optimizer = base_optimizer.__class__.from_config(base_optimizer.get_config())
     model = tf.keras.Sequential()
-    model.add(tf.keras.layers.Conv2D(filters=64, kernel_size=2, padding='same', activation='relu', input_shape=(28,28,1))) 
+    model.add(tf.keras.Input(shape=(28,28,1)))
+    model.add(tf.keras.layers.Conv2D(filters=64, kernel_size=2, padding='same', activation='relu'))
     model.add(tf.keras.layers.MaxPooling2D(pool_size=2))
     model.add(tf.keras.layers.Dropout(0.3))
     model.add(tf.keras.layers.Conv2D(filters=32, kernel_size=2, padding='same', activation='relu'))
@@ -156,8 +164,8 @@ for optimizer in optimizers_list:
     optimizer_key = str(type(optimizer).__name__)
     history[optimizer_key] = model.fit(x_train,y_train,batch_size=64,epochs=EPOCHS,validation_data=(x_valid, y_valid))
     results[optimizer_key] = {}
-    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][EPOCHS - 1]
-    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][EPOCHS - 1]
+    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][-1]
+    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][-1]
 ```
 
 ### 2.3 · Resultados
@@ -209,7 +217,9 @@ La red convierte cada palabra en números y busca patrones entre palabras vecina
 ```python
 history = {}
 results = {}
-for optimizer in optimizers_list:
+for base_optimizer in optimizers_list:
+    # Copia nueva: un optimizador ya usado no sirve para otro modelo
+    optimizer = base_optimizer.__class__.from_config(base_optimizer.get_config())
     model = tf.keras.Sequential()
     model.add(tf.keras.layers.Embedding(top_words, 32, input_length=max_words))
     model.add(tf.keras.layers.Conv1D(32, 3, padding='same', activation='relu'))
@@ -224,8 +234,8 @@ for optimizer in optimizers_list:
     history[optimizer_key] = model.fit(x_train, y_train, validation_data=(x_test, y_test), epochs=EPOCHS, batch_size=128)
     optimizer_key = str(type(optimizer).__name__)
     results[optimizer_key] = {}
-    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][EPOCHS - 1]
-    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][EPOCHS - 1]
+    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][-1]
+    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][-1]
 ```
 
 ### 3.3 · Resultados
@@ -263,14 +273,14 @@ Predecir el siguiente valor de una **serie de tiempo** con una red LSTM, que rec
 Con las 20 mediciones anteriores se predice la siguiente. Se descarga un archivo con datos del clima.
 
 ```python
-import os
+import zipfile
+import pandas as pd
 zip_path = tf.keras.utils.get_file(
     origin='https://storage.googleapis.com/tensorflow/tf-keras-datasets/jena_climate_2009_2016.csv.zip',
-    fname='jena_climate_2009_2016.csv.zip',
-    extract=True)
-csv_path, _ = os.path.splitext(zip_path)
-
-df = pd.read_csv(csv_path)
+    fname='jena_climate_2009_2016.csv.zip')
+# Se lee el CSV directamente desde el zip
+with zipfile.ZipFile(zip_path) as z:
+    df = pd.read_csv(z.open('jena_climate_2009_2016.csv'))
 uni_data = df['T (degC)']
 uni_data.index = df['Date Time']
 uni_data = uni_data.values
@@ -318,7 +328,9 @@ La pérdida es el error absoluto medio (MAE).
 ```python
 results = {}
 EVALUATION_INTERVAL = 200
-for optimizer in optimizers_list:
+for base_optimizer in optimizers_list:
+    # Copia nueva: un optimizador ya usado no sirve para otro modelo
+    optimizer = base_optimizer.__class__.from_config(base_optimizer.get_config())
     model = tf.keras.Sequential()
     model.add(tf.keras.layers.LSTM(8, input_shape=x_train_uni.shape[-2:]))
     model.add(tf.keras.layers.Dense(1))
@@ -332,8 +344,8 @@ for optimizer in optimizers_list:
                       validation_data=val_univariate, validation_steps=50)
     optimizer_key = str(type(optimizer).__name__)
     results[optimizer_key] = {}
-    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][EPOCHS - 1]
-    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][EPOCHS - 1]
+    results[optimizer_key]["loss"] = history[optimizer_key].history['loss'][-1]
+    results[optimizer_key]["val_loss"] = history[optimizer_key].history['val_loss'][-1]
 ```
 
 ### 4.3 · Resultados
