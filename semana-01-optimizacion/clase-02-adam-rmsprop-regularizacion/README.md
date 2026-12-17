@@ -1,12 +1,16 @@
-# Clase 2 · ¿Cómo aprende un modelo?
+# Clase 2 · ¿Cómo aprende un modelo de machine learning?
 
-**Machine Learning y Razonamiento Aproximado · Maestría** · 40 a 50 minutos
+## Del ajuste de una recta al gradiente de la función de pérdida
 
-- Ejecuta las celdas de arriba hacia abajo.
-- Mueve los controles y vuelve a ejecutar la celda.
-- Los datos de viviendas son inventados, solo para aprender.
+**Machine Learning y Razonamiento Aproximado · Maestría**
 
-**Pregunta:** ¿cómo encuentra el modelo buenos valores sin probar todas las combinaciones?
+Esta es una introducción guiada de unos 40 a 50 minutos. Se avanza de arriba hacia abajo: primero las predicciones, luego el error, después el gradiente, los pasos de entrenamiento y, al final, el caso de muchos parámetros.
+
+**Cómo experimentar:** ejecuta una sola vez el primer bloque, que prepara los datos y las herramientas. Después, en cada bloque puedes cambiar los valores del inicio y volver a ejecutarlo para ver qué ocurre. No necesitas descargar datos.
+
+**Pregunta central:** ¿cómo encuentra el modelo buenos valores sin probar todas las combinaciones posibles?
+
+Los datos de viviendas son **inventados** y sirven para entender cómo aprende un modelo, no para calcular precios reales. La misma idea se aplica a predecir demanda, tiempos de atención o costos.
 
 **Para ejecutar:** copia cada bloque de código en orden en una misma sesión (el primero prepara todo) o [abre el cuaderno en Colab](https://colab.research.google.com/github/SamuelPe99/ML-Big-Data/blob/main/semana-01-optimizacion/clase-02-adam-rmsprop-regularizacion/00_introduccion_gradiente.ipynb).
 
@@ -90,11 +94,13 @@ def trajectory(w,b,eta,n):
 print('Preparación lista:',len(x),'observaciones simuladas.')
 ```
 
-## 1 · Los datos
+## 1 · Los datos antes de aprender
 
-Cada punto es una vivienda: tamaño ($x$) y precio ($y$).
+Tenemos ejemplos con una entrada y una salida: el tamaño de cada vivienda ($`x_i`$) y su precio real ($`y_i`$). Cuando aprendemos a partir de ejemplos que ya tienen la respuesta, hablamos de **aprendizaje supervisado**.
 
-**Observa:** ¿están todos sobre una misma recta?
+El objetivo es encontrar una relación que permita estimar el precio de una vivienda a partir de su tamaño. A esa estimación la llamamos $`\hat y_i`$.
+
+**Observa:** ¿todos los puntos están sobre una misma recta? Como no lo están, una recta no podrá explicar todo el comportamiento.
 
 **Código: 01 · Visualizar los datos**
 
@@ -107,7 +113,9 @@ ax.legend(loc='upper left')
 show()
 ```
 
-## 2 · El modelo: peso y sesgo
+## 2 · Un modelo sencillo: el peso y el sesgo
+
+El modelo más simple es una recta:
 
 
 ```math
@@ -115,10 +123,14 @@ show()
 ```
 
 
-- $w$: inclina la recta.
-- $b$: la sube o la baja.
+- $`x`$: dato de entrada (el tamaño de la vivienda).
+- $`\hat y`$: predicción del modelo (el precio estimado).
+- $`w`$: **peso**. Controla la inclinación de la recta.
+- $`b`$: **sesgo**. Sube o baja toda la recta.
 
-**Prueba:** cambia primero $w$ y luego $b$ hasta acercarte a los datos.
+**El modelo aprende $`w`$ y $`b`$; los datos de entrada no se modifican.** Si $`w=0`$, todos los tamaños reciben el mismo precio estimado. Si aumentas $`b`$, todas las predicciones suben en la misma cantidad.
+
+**Prueba:** cambia primero solo $`w`$ y luego solo $`b`$. Intenta acercar la recta a los puntos a mano, sin entrenar todavía.
 
 **Código: 02 · Ajustar manualmente w y b**
 
@@ -135,7 +147,9 @@ ax.text(.02,.96,f'Peso w = {w:.2f}     Sesgo b = {b:.2f}',transform=ax.transAxes
 show()
 ```
 
-## 3 · El error de cada punto
+## 3 · ¿Es buena la recta? El error de cada dato
+
+Para cada vivienda comparamos la predicción con el precio real. Esa diferencia es el **error**:
 
 
 ```math
@@ -143,9 +157,9 @@ e_i=\hat y_i-y_i
 ```
 
 
-Es la distancia entre la predicción y el dato real.
+Una recta puede quedar por encima de algunos puntos y por debajo de otros. Si sumáramos los errores con su signo, los positivos y negativos se cancelarían, y parecería que todo va bien aunque las predicciones sean malas. En la gráfica, cada línea vertical punteada representa un error.
 
-**Prueba:** busca un error positivo y uno negativo.
+**Prueba:** busca una predicción por encima del dato y otra por debajo. ¿Qué signo tiene el error en cada caso?
 
 **Código: 03 · Ver errores y seleccionar una observación**
 
@@ -166,17 +180,21 @@ show()
 print(f'Valor observado = {y[i]:.3f}; predicción = {yp[i]:.3f}; residual = {yp[i]-y[i]:+.3f}')
 ```
 
-## 4 · La pérdida
+## 4 · Un solo número para todos los errores: la pérdida
 
-Resume todos los errores en un número (error cuadrático medio):
+La **función de pérdida** (en inglés, *loss*) mide qué tan equivocado está el modelo. Usaremos el **error cuadrático medio** (MSE, por sus siglas en inglés):
 
 
 ```math
-J(w,b)=\frac{1}{n}\sum_{i=1}^{n}(wx_i+b-y_i)^2
+J(w,b)=\frac{1}{n}\sum_{i=1}^{n}(\hat y_i-y_i)^2=\frac{1}{n}\sum_{i=1}^{n}(wx_i+b-y_i)^2
 ```
 
 
-Entrenar es hacer este número lo más pequeño posible.
+Se lee así: se calcula cada error, se eleva al cuadrado y se saca el promedio de los $`n`$ datos. Al elevar al cuadrado, ningún error resta y los errores grandes pesan más.
+
+**Objetivo del entrenamiento:** lograr que la pérdida sea lo más pequeña posible. No necesariamente será cero, porque los datos tienen variaciones que una recta no puede seguir.
+
+**Prueba:** ensaya distintas rectas. Cuanto más cerca pase de los datos, menor debería ser la pérdida.
 
 **Código: 04 · Calcular y visualizar la pérdida**
 
@@ -194,11 +212,13 @@ show()
 print(f'MSE = {loss(w,b):.5f} | RMSE = {np.sqrt(loss(w,b))*100000:,.0f} USD (sobre entrenamiento)')
 ```
 
-## 5 · Pérdida según el peso
+## 5 · La pérdida según el peso
 
-Dejamos $b$ fijo y probamos distintos $w$. La curva tiene forma de U.
+Ahora la gráfica **ya no muestra tamaños ni precios**. El eje horizontal tiene posibles valores del peso $`w`$ y el eje vertical la pérdida que produce cada uno. Dejamos el sesgo $`b`$ fijo para estudiar un solo valor a la vez.
 
-**Prueba:** cambia $b$. ¿El mejor $w$ sigue igual?
+La curva tiene forma de U. Su punto más bajo es el mejor peso **para el sesgo que elegimos**.
+
+**Prueba:** cambia el sesgo fijo. ¿El mejor peso sigue siendo el mismo?
 
 **Código: 05 · Explorar una función de pérdida de una variable**
 
@@ -217,17 +237,23 @@ show()
 print(f'Pérdida actual: {loss(w_actual,b_fijo):.5f} | mínimo con b fijo: w = {wopt:.4f}')
 ```
 
-## 6 · La derivada: hacia dónde moverse
+## 6 · La derivada: ¿hacia dónde moverse?
+
+La **derivada** indica cuánto cambia la pérdida cuando movemos un poco el peso $`w`$, con $`b`$ fijo:
 
 
 ```math
-\frac{\partial J}{\partial w}=\frac{2}{n}\sum_i (wx_i+b-y_i)\,x_i
+\frac{\partial J}{\partial w}=\frac{2}{n}\sum_{i=1}^{n}(wx_i+b-y_i)\,x_i
 ```
 
 
-- Positiva: hay que bajar $w$.
-- Negativa: hay que subir $w$.
-- Cero: estamos en el fondo de la curva.
+- **Positiva:** si aumenta $`w`$, la pérdida sube. Conviene disminuir $`w`$.
+- **Negativa:** si aumenta $`w`$, la pérdida baja. Conviene aumentar $`w`$.
+- **Cero:** la curva está plana. En este problema, es el punto más bajo.
+
+Su tamaño indica qué tan inclinada está la curva en ese punto. No es la pérdida ni la distancia que falta para llegar al mínimo.
+
+**Prueba:** mueve el punto a ambos lados del mínimo y observa cómo se inclina la línea punteada (la recta tangente).
 
 **Código: 06 · Visualizar derivada y dirección de descenso**
 
@@ -258,11 +284,18 @@ print(f'J = {v:.5f}; ∂J/∂w = {d:+.5f}; derivada negativa = {-d:+.5f}')
 print('Para un paso suficientemente pequeño, conviene', 'aumentar w.' if d<0 else 'disminuir w.' if d>0 else 'no cambiar w.')
 ```
 
-## 7 · Dos parámetros: una superficie
+## 7 · Dos parámetros: la superficie de pérdida
 
-Ahora movemos $w$ y $b$ a la vez. La altura es la pérdida y la estrella verde es el mínimo.
+En realidad queremos ajustar $`w`$ y $`b`$ al mismo tiempo. En la gráfica, cada punto del plano horizontal es una pareja de valores $`(w,b)`$ y la altura es la pérdida de esa pareja sobre todos los datos.
 
-**Prueba:** lleva el punto blanco hasta el valle.
+Conviene no confundir dos dibujos:
+
+- La recta $`\hat y=wx+b`$ muestra **datos**: tamaños y precios.
+- La superficie $`J(w,b)`$ muestra **parámetros**: qué tan bueno es cada par de valores.
+
+En este problema la superficie tiene forma de tazón (es **convexa**), así que hay un único punto más bajo. La estrella verde lo marca solo como referencia.
+
+**Prueba:** cambia $`w`$ y $`b`$, y gira la vista con el valor `azimut`. ¿Qué combinación acerca el punto blanco al fondo?
 
 **Código: 07 · Visualizar la superficie 3D de pérdida**
 
@@ -281,20 +314,23 @@ print(f'Actual: w={w:.3f}, b={b:.3f}, MSE={loss(w,b):.5f}')
 print(f'Óptimo: w={theta_star[0]:.3f}, b={theta_star[1]:.3f}, MSE={loss(*theta_star):.5f}')
 ```
 
-## 8 · El gradiente
+## 8 · El gradiente: una derivada por cada parámetro
 
-Es la derivada de cada parámetro, juntas:
+Con dos parámetros necesitamos dos derivadas. Juntas forman el **gradiente**, que se escribe $`\nabla J`$:
 
 
 ```math
-\nabla J=\begin{bmatrix}\dfrac{\partial J}{\partial w}\\[6pt]\dfrac{\partial J}{\partial b}\end{bmatrix}
+\nabla J(w,b)=\begin{bmatrix}\dfrac{\partial J}{\partial w}\\[6pt]\dfrac{\partial J}{\partial b}\end{bmatrix}=\begin{bmatrix}\dfrac{2}{n}\sum_i e_ix_i\\[6pt]\dfrac{2}{n}\sum_i e_i\end{bmatrix}
 ```
 
 
-- $\nabla J$ apunta hacia donde la pérdida sube (flecha roja).
-- $-\nabla J$ apunta hacia donde baja (flecha amarilla).
+- $`\nabla J`$ apunta hacia donde la pérdida **sube** más rápido (flecha roja).
+- $`-\nabla J`$ apunta hacia donde **baja** más rápido (flecha amarilla).
+- La **norma** es el tamaño del gradiente: cuanto mayor, más empinado está ese punto.
 
-**Prueba:** aleja y acerca el punto al valle. ¿Cómo cambia la flecha?
+En la vista desde arriba, cada línea curva une puntos con la misma pérdida, como en un mapa de montaña.
+
+**Prueba:** coloca el punto lejos del fondo y luego cerca. ¿La flecha apunta siempre directo a la estrella? No necesariamente: solo señala la bajada más fuerte en ese lugar.
 
 **Código: 08 · Mover el punto y visualizar el vector gradiente**
 
@@ -321,9 +357,16 @@ print(f'∂J/∂w = {g[0]:+.5f}; ∂J/∂b = {g[1]:+.5f}')
 print(f'∇J = {np.round(g,5)}; −∇J = {np.round(-g,5)}; norma = {norm:.5f}')
 ```
 
-## 9 · De dónde salen los números
+## 9 · ¿De dónde salen los números del gradiente?
 
-La tabla muestra el cálculo dato por dato. La suma de las dos últimas columnas es el gradiente.
+El gradiente se calcula a partir de los errores de todos los datos. La tabla muestra ese cálculo fila por fila.
+
+- Para el peso, cada error se multiplica por su tamaño $`x_i`$, porque $`w`$ acompaña a $`x`$ en la recta.
+- Para el sesgo, cada error se multiplica por 1, porque $`b`$ se suma directamente.
+
+Al final, el programa comprueba el resultado de otra forma: mueve muy poco cada parámetro y mide cuánto cambia la pérdida.
+
+**Compara:** la suma de las dos últimas columnas con el gradiente del bloque anterior, usando los mismos valores.
 
 **Código: 09 · Inspeccionar el cálculo del gradiente**
 
@@ -341,18 +384,23 @@ gn=np.array([(loss(w+h,b)-loss(w-h,b))/(2*h),(loss(w,b+h)-loss(w,b-h))/(2*h)])
 print('Aproximación numérica por diferencias finitas:',np.round(gn,6))
 ```
 
-## 10 · Un paso de entrenamiento
+## 10 · El gradiente en el entrenamiento
+
+Hasta ahora probábamos valores a mano. El entrenamiento automatiza la corrección: calcula el gradiente y mueve los parámetros en sentido contrario.
 
 
 ```math
-\theta_{\text{nuevo}}=\theta-\eta\,\nabla J(\theta)
+\theta=\begin{bmatrix}w\\b\end{bmatrix},\qquad \theta_{\text{nuevo}}=\theta-\eta\,\nabla J(\theta)
 ```
 
 
-- $\theta$: los parámetros ($w$ y $b$).
-- $\eta$: tasa de aprendizaje, el tamaño del paso.
+- $`\theta`$ (theta): el conjunto de parámetros, aquí $`w`$ y $`b`$.
+- $`\eta`$ (eta): la **tasa de aprendizaje**, que controla el tamaño del paso.
+- El signo menos hace que avancemos hacia donde la pérdida baja.
 
-**Prueba:** cambia $\eta$ y compara la pérdida antes y después.
+En esta gráfica damos **un solo paso**. La flecha muestra cuánto se mueven $`w`$ y $`b`$. Si el paso es demasiado grande, se puede pasar de largo y terminar con más pérdida que antes.
+
+**Prueba:** cambia `eta` y compara la pérdida antes y después.
 
 **Código: 10 · Dar un único paso de entrenamiento**
 
@@ -379,11 +427,13 @@ print(f'Gradiente: {g.round(4)} | Paso: {(-eta*g).round(4)}')
 print(f'Después: {p1.round(4)} | MSE = {loss(*p1):.5f}')
 ```
 
-## 11 · Muchos pasos
+## 11 · Repetir el paso: el camino del aprendizaje
 
-El modelo calcula el gradiente, avanza y repite.
+El modelo parte de unos valores iniciales, calcula el gradiente, da un paso, vuelve a calcular y repite. Cada repetición se llama **iteración**. El camino no siempre va en línea recta hacia el mínimo.
 
-Fija los valores en la siguiente celda y luego ejecuta 11A, 11B y 11C.
+Fija los valores en el siguiente bloque. Luego ejecuta las gráficas 11A, 11B y 11C para ver el mismo entrenamiento de tres formas. Cambia `iteracion_visible` para observar el avance paso a paso.
+
+La tasa propuesta funciona bien en este ejemplo, pero no sirve para todos los problemas.
 
 **Código: 11 · Elegir los parámetros iniciales y la iteración**
 
@@ -413,9 +463,9 @@ ax.legend(loc='upper left')
 plt.show()
 ```
 
-### 11B · Cómo cambia la recta
+### 11B · ¿Qué le pasa a la recta?
 
-Amarilla: inicio. Azul: paso elegido. Verde: mejor ajuste.
+Cada paso cambia $`w`$ y $`b`$, y por tanto cambia la recta. La amarilla es el modelo inicial, la azul el modelo en la iteración elegida y la verde punteada el mejor ajuste posible con una recta.
 
 **Código: 11B · Ver cómo se ajusta la recta**
 
@@ -430,9 +480,11 @@ ax.legend(loc='upper left')
 show()
 ```
 
-### 11C · Cómo baja la pérdida
+### 11C · ¿Qué pasa con la pérdida?
 
-Una pérdida baja aquí no asegura buenas predicciones con datos nuevos.
+Cada punto de la curva es la pérdida después de cierto número de pasos. Si la curva se aplana, puede que ya esté cerca del mínimo, o que los pasos sean demasiado pequeños.
+
+**Una pérdida baja no garantiza buenas predicciones con datos nuevos**, porque aquí solo medimos con los datos usados para entrenar.
 
 **Código: 11C · Ver la pérdida por iteración**
 
@@ -446,13 +498,17 @@ ax.set_xlim(-.5,max(k+.5,1)); ax.legend()
 show()
 ```
 
-## 12 · La tasa de aprendizaje
+## 12 · ¿Por qué importa la tasa de aprendizaje?
 
-- Muy pequeña: avanza lento.
-- Adecuada: llega rápido.
-- Muy grande: rebota o se aleja.
+Partimos del mismo punto y solo cambiamos $`\eta`$:
 
-En este problema converge si $0<\eta<2/\lambda_{max}(H)$; la última línea muestra ese límite.
+- **Muy pequeña:** el avance es lento.
+- **Adecuada:** se llega pronto al mínimo.
+- **Muy grande:** el modelo salta de un lado a otro e incluso la pérdida puede crecer.
+
+Para este ejemplo existe un límite: la tasa debe ser mayor que 0 y menor que $`2/\lambda_{max}`$, donde $`\lambda_{max}`$ mide la dirección en la que la superficie está más curvada. El programa imprime ese valor. En modelos complejos no hay una única tasa adecuada.
+
+El eje vertical usa una **escala logarítmica**, para ver a la vez pérdidas muy pequeñas y muy grandes.
 
 **Código: 12 · Comparar tres tasas de aprendizaje**
 
@@ -474,7 +530,12 @@ show()
 print(f'Umbral de convergencia teórico para estos datos: η < {eta_lim:.4f}')
 ```
 
-## 13 · Tres parámetros
+## 13 · Más entradas, más parámetros
+
+Ahora el precio depende de dos entradas:
+
+- $`x_1`$: el tamaño.
+- $`x_2`$: un puntaje inventado de las características de la vivienda, entre 0 y 1.
 
 
 ```math
@@ -482,7 +543,15 @@ print(f'Umbral de convergencia teórico para estos datos: η < {eta_lim:.4f}')
 ```
 
 
-Con dos entradas (tamaño y características) ya no ajustamos una recta, sino un plano.
+Ya no ajustamos una recta, sino un **plano**. Hay tres parámetros: $`w_1`$, $`w_2`$ y $`b`$. La pérdida se calcula igual que antes:
+
+
+```math
+J(\theta)=\frac{1}{n}\sum_{i=1}^{n}(w_1x_{i1}+w_2x_{i2}+b-y_i)^2
+```
+
+
+Este es un conjunto de datos nuevo. Los tres ejes de la gráfica muestran datos, no pérdida.
 
 **Código: 13 · Preparar un modelo con dos características**
 
@@ -516,15 +585,19 @@ plt.show()
 print(f'MSE = {loss2([w1,w2,b]):.5f}')
 ```
 
-## 14 · Gradiente de tres componentes
+## 14 · El gradiente con tres parámetros
+
+Con tres parámetros, el gradiente tiene tres valores:
 
 
 ```math
-\nabla J=\begin{bmatrix}\frac{2}{n}\sum_i e_ix_{i1}\\[4pt]\frac{2}{n}\sum_i e_ix_{i2}\\[4pt]\frac{2}{n}\sum_i e_i\end{bmatrix}
+\nabla J=\begin{bmatrix}\dfrac{2}{n}\sum_i e_ix_{i1}\\[6pt]\dfrac{2}{n}\sum_i e_ix_{i2}\\[6pt]\dfrac{2}{n}\sum_i e_i\end{bmatrix}
 ```
 
 
-Cada superficie de la gráfica une puntos con la misma pérdida.
+No podemos dibujar una cuarta dimensión para la pérdida. Por eso los tres ejes son $`w_1`$, $`w_2`$ y $`b`$, y dibujamos **superficies de nivel**: cascarones donde todos los puntos tienen la misma pérdida. El más pequeño está más cerca del mínimo.
+
+Las flechas roja y amarilla muestran hacia dónde sube y baja la pérdida desde el punto actual.
 
 **Código: 14 · Visualizar un gradiente de tres componentes**
 
@@ -558,18 +631,28 @@ print('Parámetros:',p,'| MSE:',round(loss2(p),5))
 print('Gradiente:',g.round(5),'| Norma:',round(np.linalg.norm(g),5))
 ```
 
-## 15 · ¿Y con millones de parámetros?
+## 15 · ¿Y si hay millones de parámetros?
 
-La idea es la misma: una derivada por cada parámetro.
+La idea no cambia: se calcula una derivada por cada parámetro.
 
-| Modelo | Parámetros |
-|---|---:|
-| Regresión con 1 entrada | 2 |
-| Regresión con 2 entradas | 3 |
-| Regresión con 30 entradas | 31 |
-| Red densa 2 → 4 → 1 | 17 |
 
-En redes neuronales esas derivadas se calculan con retropropagación.
+```math
+\theta=(\theta_1,\ldots,\theta_P),\qquad \nabla J=\left(\frac{\partial J}{\partial\theta_1},\ldots,\frac{\partial J}{\partial\theta_P}\right)
+```
+
+
+| Modelo | Entradas | Parámetros que se entrenan |
+|---|---:|---:|
+| Regresión lineal sencilla | 1 | 1 peso + 1 sesgo = 2 |
+| Regresión lineal múltiple | 2 | 2 pesos + 1 sesgo = 3 |
+| Regresión con 30 características | 30 | 30 pesos + 1 sesgo = 31 |
+| Red neuronal pequeña (2, 4 y 1 neuronas) | 2 | 12 + 5 = 17 |
+
+**Las características no son parámetros.** Las características vienen de los datos; los parámetros son los números que ajusta el entrenamiento.
+
+En una red neuronal, las derivadas se calculan capa por capa, desde la salida hacia la entrada. Este método se llama **retropropagación**. Además, la superficie deja de tener forma de tazón: puede haber varios valles y zonas planas. Por eso un gradiente cero no garantiza haber encontrado el mejor modelo.
+
+En la gráfica, cada línea es un peso. Cambia la cantidad de neuronas y observa cuántos parámetros aparecen.
 
 **Código: 15 · Visualizar el crecimiento de parámetros en una red neuronal**
 
@@ -599,15 +682,28 @@ print('Parámetros capa oculta:',p1,'| capa de salida:',p2,'| total:',p1+p2)
 
 ## 16 · Resumen y reto
 
-**Aprender es:** predecir → medir la pérdida → calcular el gradiente → actualizar → repetir.
+**Cómo aprende un modelo**
 
-**Reto en parejas (5 a 8 min)**
+1. Se elige el tipo de modelo y sus parámetros.
+2. Se les da un valor inicial.
+3. Se calculan las predicciones.
+4. Se mide la pérdida.
+5. Se calcula el gradiente respecto de **todos** los parámetros.
+6. Se actualizan los parámetros.
+7. Se repite y se comprueba si funciona con datos nuevos.
 
-1. Encuentren dos combinaciones de $w, b$ con distinta pérdida.
-2. Comparen una tasa pequeña, media y grande en la iteración 15.
-3. ¿Por qué hay tres componentes en el gradiente si solo hay dos entradas?
-4. ¿Una pérdida baja garantiza buenas predicciones nuevas?
+**Reto en parejas (5 a 8 minutos).** Con el primer modelo:
 
-**Lo que sigue:** SGD y mini-batch, RMSprop, Adam y regularización.
+- Busquen dos combinaciones de $`w`$ y $`b`$ con pérdidas distintas. Anoten sus valores, la pérdida y la norma del gradiente.
+- Desde el mismo inicio, comparen una tasa pequeña, una intermedia y una grande. ¿Cómo queda la pérdida en la iteración 15?
+- ¿Por qué el segundo modelo tiene tres valores en el gradiente si solo tiene dos entradas?
+- ¿Por qué una pérdida baja en el entrenamiento no prueba que el modelo acierte con casos nuevos?
 
-**Lectura:** Raschka, Liu y Mirjalili (2022), *Machine Learning with PyTorch and Scikit-Learn*, capítulo 2.
+**Lo que sigue en la clase.** El gradiente indica hacia dónde moverse; el **optimizador** decide cómo usar esa información. Veremos:
+
+- **Descenso del gradiente:** usando todos los datos en cada paso, uno solo (SGD) o grupos pequeños (mini-batch).
+- **RMSprop:** ajusta el tamaño del paso de cada parámetro según sus gradientes recientes.
+- **Adam:** combina esa idea con la inercia de los pasos anteriores.
+- **Regularización:** penaliza pesos muy grandes para evitar que el modelo memorice los datos.
+
+**Lectura de apoyo:** Raschka, Liu y Mirjalili (2022), *Machine Learning with PyTorch and Scikit-Learn*, capítulo 2. Allí se aplica el mismo método a un modelo de clasificación llamado ADALINE.
