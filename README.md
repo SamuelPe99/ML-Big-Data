@@ -2,20 +2,17 @@
 
 Maestría · Período académico 2 · Modalidad en línea
 
-## Contenidos
+El material se publica cada semana. Entra a la clase para ver la guía y el código.
 
-| Semana | Tema |
-|---|---|
-| 1 | Técnicas de optimización y precisión de los modelos |
-| 2 | Lógica difusa y decisión bajo incertidumbre |
-| 3 | Detección y reducción de sesgos |
-| 4 | Aspectos éticos y legales de las decisiones automatizadas |
+## Clases
 
-## Material disponible
-
-### Clase 2 · ¿Cómo aprende un modelo?
-
-Del ajuste de una recta al gradiente.
-
-- [Ver el cuaderno](semana-01-optimizacion/clase-02-adam-rmsprop-regularizacion/00_introduccion_gradiente.ipynb)
-- [Abrir en Google Colab](https://colab.research.google.com/github/SamuelPe99/ML-Big-Data/blob/main/semana-01-optimizacion/clase-02-adam-rmsprop-regularizacion/00_introduccion_gradiente.ipynb) (no necesitas instalar nada)
+| Semana | Tema | Clase |
+|---|---|---|
+| 1 | Optimización y precisión de los modelos | Clase 1. Optimización convexa y métodos de gradiente · *próximamente* |
+| 1 | | **[Clase 2. ¿Cómo aprende un modelo?](semana-01-optimizacion/clase-02-adam-rmsprop-regularizacion)** |
+| 2 | Lógica difusa y decisión bajo incertidumbre | Clase 3. Diseño de sistemas difusos · *próximamente* |
+| 2 | | Clase 4. Lógica difusa con ML e incertidumbre · *próximamente* |
+| 3 | Detección y reducción de sesgos | Clase 5. Medición de sesgos · *próximamente* |
+| 3 | | Clase 6. Mitigación y equidad · *próximamente* |
+| 4 | Aspectos éticos y legales | Clase 7. Normativas y dilemas éticos · *próximamente* |
+| 4 | | Clase 8. Transparencia y explicabilidad · *próximamente* |
