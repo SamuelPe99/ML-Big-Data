@@ -13,8 +13,6 @@
 
 **Machine Learning y Razonamiento Aproximado · Maestría**
 
-Esta es una introducción guiada de unos 40 a 50 minutos. Se avanza de arriba hacia abajo: primero las predicciones, luego el error, después el gradiente, los pasos de entrenamiento y, al final, el caso de muchos parámetros.
-
 **Cómo experimentar:** ejecuta una sola vez el primer bloque, que prepara los datos y las herramientas. Después, en cada bloque puedes cambiar los valores del inicio y volver a ejecutarlo para ver qué ocurre. No necesitas descargar datos.
 
 **Pregunta central:** ¿cómo encuentra el modelo buenos valores sin probar todas las combinaciones posibles?
