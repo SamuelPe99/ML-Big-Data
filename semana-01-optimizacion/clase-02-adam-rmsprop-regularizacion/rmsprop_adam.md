@@ -2,8 +2,6 @@
 
 **Machine Learning y Razonamiento Aproximado · Maestría**
 
-Es la continuación de la introducción al gradiente: unos 25 minutos con cinco ideas, ocho gráficas y el mismo ejemplo de precios de viviendas (datos inventados).
-
 Un **optimizador** es la regla que decide cómo cambiar los parámetros a partir del gradiente.
 
 **Cómo trabajar:** ejecuta una sola vez el primer bloque, que prepara todo. Después ejecuta cada bloque en orden y cambia los valores del inicio para ver qué ocurre. Si cambias la configuración de la sección 5, vuelve a ejecutar sus tres gráficas.
