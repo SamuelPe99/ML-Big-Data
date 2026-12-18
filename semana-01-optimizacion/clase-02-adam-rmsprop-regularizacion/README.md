@@ -5,6 +5,7 @@
 1. **Introducción al gradiente** (esta página).
 2. **[RMSprop y Adam: lo esencial](rmsprop_adam.md)**.
 3. **[Experimento con ocho optimizadores](experimento_optimizadores.md)** (complementario).
+4. **[Ejercicios de RMSprop y Adam](ejercicios_adam_rmsprop.md)**.
 
 ---
 
